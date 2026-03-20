@@ -1,0 +1,38 @@
+## @file
+#  RosettaNext Flash Description File
+#
+#  Defines firmware volume layout for RosettaNext EFI modules.
+#
+#  Copyright (c) 2024-2026, RosettaNext Contributors. All rights reserved.
+#  SPDX-License-Identifier: BSD-3-Clause
+##
+
+[FD.RosettaNext]
+BaseAddress   = 0x0
+Size          = 0x00200000
+ErasePolarity = 1
+
+0x00000000|0x00200000
+FV = ROSETTANEXT
+
+[FV.ROSETTANEXT]
+FvAlignment        = 16
+ERASE_POLARITY     = 1
+MEMORY_MAPPED      = TRUE
+STICKY_WRITE       = TRUE
+LOCK_CAP           = TRUE
+LOCK_STATUS        = TRUE
+WRITE_DISABLED_CAP = TRUE
+WRITE_ENABLED_CAP  = TRUE
+WRITE_STATUS       = TRUE
+WRITE_LOCK_CAP     = TRUE
+WRITE_LOCK_STATUS  = TRUE
+READ_DISABLED_CAP  = TRUE
+READ_ENABLED_CAP   = TRUE
+READ_STATUS        = TRUE
+READ_LOCK_CAP      = TRUE
+READ_LOCK_STATUS   = TRUE
+
+INF RosettaNextPkg/Loader/AArch64EmuLoader/AArch64EmuLoader.inf
+INF RosettaNextPkg/CpuEmu/AArch64EmuCpu/AArch64EmuCpu.inf
+INF RosettaNextPkg/DevEmu/AArch64EmuDev/AArch64EmuDev.inf

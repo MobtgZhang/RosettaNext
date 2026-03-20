@@ -1,0 +1,25 @@
+## @file
+#  RosettaNext Package Declaration
+#
+#  AArch64 (Apple Silicon) system-level emulator based on dynamic binary
+#  translation. Three-module EFI architecture: Loader, CpuEmu, DevEmu.
+#
+#  Copyright (c) 2024-2026, RosettaNext Contributors. All rights reserved.
+#  SPDX-License-Identifier: BSD-3-Clause
+##
+
+[Defines]
+  DEC_SPECIFICATION = 0x00010005
+  PACKAGE_NAME      = RosettaNextPkg
+  PACKAGE_GUID      = 3F8A9B1C-2D4E-5F60-A7B8-C9D0E1F20314
+  PACKAGE_VERSION   = 0.3.0
+
+[Includes]
+  Include
+
+[Guids]
+  gAArch64EmuLoaderGuid = { 0xA0B1C2D3, 0xE4F5, 0x6789, { 0xAB, 0xCD, 0xEF, 0x01, 0x23, 0x45, 0x67, 0x89 } }
+
+[Protocols]
+  gAArch64EmuCpuProtocolGuid    = { 0xA1B2C3D4, 0xE5F6, 0x7890, { 0xAB, 0xCD, 0xEF, 0x01, 0x23, 0x45, 0x67, 0x89 } }
+  gAArch64EmuDeviceProtocolGuid = { 0xD4C3B2A1, 0xF6E5, 0x0987, { 0xBA, 0xDC, 0xFE, 0x10, 0x32, 0x54, 0x76, 0x98 } }

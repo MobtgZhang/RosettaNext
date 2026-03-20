@@ -1,0 +1,56 @@
+## @file
+#  AArch64 Device & MMU Emulation - DXE Driver
+#
+#  Handles guest memory, MMU, TLB, device emulation (AIC, Timer, UART,
+#  NVMe), Apple system registers, PAC, device tree, and UEFI firmware.
+#
+#  Produces: aarch64emu-dev.efi
+#
+#  Copyright (c) 2024-2026, RosettaNext Contributors. All rights reserved.
+#  SPDX-License-Identifier: BSD-3-Clause
+##
+
+[Defines]
+  INF_VERSION    = 0x00010005
+  BASE_NAME      = AArch64EmuDev
+  FILE_GUID      = 4D5E6F7A-8B9C-0D1E-2F3A-4B5C6D7E8F90
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 0.3.0
+  ENTRY_POINT    = AArch64EmuDevDriverEntry
+
+[Sources]
+  DevModule.c
+  Memory/Memory.c
+  Memory/Mmu.c
+  Memory/Tlb.c
+  Device/DeviceManager.c
+  Device/Aic.c
+  Device/Timer.c
+  Device/Uart.c
+  Device/NVMe.c
+  Device/DeviceTree.c
+  Apple/Pac.c
+  Apple/SystemRegisters.c
+  Uefi/UefiBoot.c
+  UefiEntry.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  RosettaNextPkg/RosettaNextPkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib
+  PrintLib
+  DebugLib
+  AArch64EmuLib
+
+[Protocols]
+  gAArch64EmuDeviceProtocolGuid  ## PRODUCES
+
+[Depex]
+  TRUE

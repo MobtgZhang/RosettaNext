@@ -1,0 +1,63 @@
+## @file
+#  AArch64 CPU Emulation - DXE Driver
+#
+#  Dynamic binary translation engine: AArch64 decoder, IR, translator,
+#  translation cache, multi-backend JIT code generation, execution engine.
+#
+#  Produces: aarch64emu-cpu.efi
+#
+#  Copyright (c) 2024-2026, RosettaNext Contributors. All rights reserved.
+#  SPDX-License-Identifier: BSD-3-Clause
+##
+
+[Defines]
+  INF_VERSION    = 0x00010005
+  BASE_NAME      = AArch64EmuCpu
+  FILE_GUID      = 3C4D5E6F-7A8B-9C0D-1E2F-3A4B5C6D7E8F
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 0.3.0
+  ENTRY_POINT    = AArch64EmuCpuDriverEntry
+
+[Sources]
+  CpuState.c
+  Decoder.c
+  Ir.c
+  Translator.c
+  Tcache.c
+  ExecEngine.c
+  Backend.c
+  CpuModule.c
+  UefiEntry.c
+
+[Sources.X64]
+  Backend/X86_64/CodegenX86_64.c
+
+[Sources.AARCH64]
+  Backend/AArch64/CodegenAArch64.c
+
+[Sources.RISCV64]
+  Backend/RiscV64/CodegenRiscV64.c
+
+[Sources.LOONGARCH64]
+  Backend/LoongArch64/CodegenLoong64.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  RosettaNextPkg/RosettaNextPkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib
+  PrintLib
+  DebugLib
+  AArch64EmuLib
+
+[Protocols]
+  gAArch64EmuCpuProtocolGuid    ## PRODUCES
+
+[Depex]
+  TRUE

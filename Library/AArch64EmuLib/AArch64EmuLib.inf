@@ -1,0 +1,30 @@
+## @file
+#  AArch64 Emulator Shared Library
+#
+#  Provides common utilities: logging, hash table, etc.
+#
+#  Copyright (c) 2024-2026, RosettaNext Contributors. All rights reserved.
+#  SPDX-License-Identifier: BSD-3-Clause
+##
+
+[Defines]
+  INF_VERSION    = 0x00010005
+  BASE_NAME      = AArch64EmuLib
+  FILE_GUID      = 1A2B3C4D-5E6F-7A8B-9C0D-1E2F3A4B5C6D
+  MODULE_TYPE    = BASE
+  VERSION_STRING = 0.3.0
+  LIBRARY_CLASS  = AArch64EmuLib
+
+[Sources]
+  Log.c
+  Hash.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  RosettaNextPkg/RosettaNextPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  PrintLib
+  DebugLib

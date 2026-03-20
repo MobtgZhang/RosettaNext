@@ -23,14 +23,19 @@ case "$BUILD_TYPE" in
         echo "Done."
         exit 0
         ;;
+    efi)
+        echo "=== Building UEFI EFI modules ==="
+        exec "${PROJECT_ROOT}/scripts/build_efi.sh" "$@"
+        ;;
     *)
         echo "Unknown build type: $BUILD_TYPE"
-        echo "Usage: $0 [Release|Debug|all|clean]"
+        echo "Usage: $0 [Release|Debug|all|clean|efi]"
         echo ""
-        echo "  Release  - Optimized build, logs disabled (except ERROR/FATAL)"
-        echo "  Debug    - Debug build with full logging and symbols"
+        echo "  Release  - Optimized native build"
+        echo "  Debug    - Debug native build with full logging"
         echo "  all      - Build both Release and Debug"
         echo "  clean    - Remove all build artifacts"
+        echo "  efi      - Build UEFI .efi modules (requires EDK2)"
         exit 1
         ;;
 esac

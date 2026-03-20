@@ -1,141 +1,175 @@
 # RosettaNext
 
-**AArch64 (Apple Silicon) 系统级模拟器**（开发中），基于动态二进制翻译（DBT），目标是在 x86-64、AArch64、LoongArch64、RISC-V 64 等宿主机上运行 Apple Silicon 侧的二进制与启动流程。
+**AArch64 (Apple Silicon) 系统级模拟器**，基于动态二进制翻译（DBT），支持在 x86-64、AArch64、LoongArch64、RISC-V 64 等宿主机上运行 Apple Silicon 平台的二进制程序与 UEFI 启动流程。
 
-## 项目简介
+## 特性
 
-RosettaNext 是一个跨架构的 **动态二进制翻译器 + 全系统模拟器**，其思路类似 Apple Rosetta 2、QEMU、FEX-Emu 等：
+- **动态二进制翻译**: AArch64 前端解码 → 平台无关 IR → 多后端 JIT 代码生成
+- **四种宿主机架构**: x86-64, AArch64, LoongArch64, RISC-V 64
+- **三模块 EFI 架构**: Loader + CpuEmu + DevEmu，Protocol 接口解耦
+- **全系统模拟**: CPU 状态、内存/MMU/TLB、设备（AIC/Timer/UART/NVMe）
+- **Apple Silicon 支持**: PAC 指针认证、Apple 系统寄存器、设备树
+- **UEFI 兼容**: 系统表、Boot/Runtime Services、SMC 陷入机制
+- **双构建模式**: CMake 原生构建 + EDK2 UEFI 构建
 
-- **前端**：将 AArch64 机器码解码为内部表示
-- **中间层**：平台无关的 IR（中间表示）
-- **后端**：根据宿主机架构（x86_64 / aarch64 / loong64 / riscv64）生成原生代码并执行
-- **系统模拟**：内存、MMU、设备（UART、定时器等）、Apple 相关系统寄存器与 PAC 等
+## 架构
 
-### 宿主机与 UEFI（设计一致）
-
-四个支持的宿主机架构在真实机器上均可通过 **通用 UEFI 固件** 启动进入系统；本仓库的 **模拟器本身** 是普通 Linux 用户态程序，不依赖某一家的专有启动方式。  
-设计上，Guest 侧也应提供符合 UEFI 规范的启动环境（系统表、内存图、Boot/Runtime Services 等），以便与 Apple Silicon / 标准 AArch64 UEFI 启动模型对齐——**这一部分目前尚未写完**（见下文「当前完成度」）。
-
-### 当前完成度（诚实说明）
-
-| 能力 | 状态 |
-|------|------|
-| AArch64 解码、IR、多后端代码生成、执行引擎、自测 | 已有基础实现 |
-| 按指定入口加载裸映像并执行 | 支持 |
-| **完整 Generic UEFI 启动链**（Boot Services、协议、加载引导器、ExitBootServices 后与内核交接等） | **未完成** |
-| Guest 可见的 UEFI 系统表安装与完整服务模拟 | **仅雏形**：`src/uefi/` 中有内存映射、简化系统表写入与少量 Runtime 桩；主流程中 **尚未** 调用 `uefi_install_system_table`，无法视为可启动的 UEFI 固件 |
-
-因此 README 描述的是 **目标与架构**；若你要跑通「像真机 UEFI 那样」的启动，仍需后续开发补齐 UEFI 层。
-
-## 支持的宿主机架构
-
-| 架构           | CMake 标识 |
-|----------------|------------|
-| x86-64 / AMD64 | `x86_64`   |
-| AArch64 / ARM64| `aarch64`  |
-| LoongArch64    | `loong64`  |
-| RISC-V 64      | `riscv64`  |
-
-## 系统要求
-
-- **编译器**：GCC ≥ 7.0 或 Clang ≥ 6.0（C11）
-- **构建系统**：CMake ≥ 3.16
-- **操作系统**：Linux（需 POSIX：mmap、mprotect、pthread）
+```
+┌─────────────────────────────────────────────────────────┐
+│                     UEFI Firmware                       │
+└────────────────────────┬────────────────────────────────┘
+                         │
+┌────────────────────────▼────────────────────────────────┐
+│             aarch64emu-loader.efi (引导入口)              │
+│         配置解析 · 模块加载 · Protocol 连接               │
+└───────────────┬─────────────────┬───────────────────────┘
+                │                 │
+   ┌────────────▼─────────┐  ┌───▼──────────────────────┐
+   │  aarch64emu-cpu.efi  │  │  aarch64emu-dev.efi      │
+   │     (DBT 引擎)       │  │  (设备 & MMU 模拟)        │
+   │  解码→IR→JIT→执行     │  │  内存·MMU·AIC·NVMe·UEFI  │
+   └──────────────────────┘  └──────────────────────────┘
+```
 
 ## 快速开始
+
+### 依赖
+
+```bash
+# Ubuntu / Debian
+sudo apt install build-essential cmake
+
+# 可选：QEMU 测试
+sudo apt install qemu-system-x86 ovmf
+```
 
 ### 构建
 
 ```bash
-# Debug 版本（默认，带完整日志与调试符号）
+# Debug 版本（带调试信息和完整日志）
 ./build.sh Debug
 
-# Release 版本（优化、日志仅 ERROR/FATAL）
+# Release 版本（优化）
 ./build.sh Release
-
-# 同时构建两种
-./build.sh all
 
 # 清理
 ./build.sh clean
 ```
 
-可执行文件生成在：
-
-- Debug：`build/Debug/bin/rosetta_next`
-- Release：`build/Release/bin/rosetta_next`
-
 ### 运行自测
 
 ```bash
-./test.sh           # 使用 Debug 版本
-./test.sh Release   # 使用 Release 版本
+./test.sh                # Debug 版本
+./test.sh Release        # Release 版本
 ```
+
+### QEMU 集成测试
+
+```bash
+./scripts/qemu_test.sh
+```
+
+### UEFI 构建 (.efi 模块)
+
+```bash
+# 需要先配置 EDK2 环境
+./scripts/build_efi.sh
+```
+
+产物：`aarch64emu-loader.efi`, `aarch64emu-cpu.efi`, `aarch64emu-dev.efi`
 
 ### 基本用法
 
 ```bash
-# 运行内置自测
-./build/Debug/bin/rosetta_next --test
+# 运行 AArch64 映像
+./build/Release/bin/rosetta_next -m 256 firmware.bin
 
-# 加载并运行 AArch64 映像
-./build/Release/bin/rosetta_next [选项] <映像文件>
+# 单步执行，输出 IR
+./build/Debug/bin/rosetta_next -s -i -v firmware.bin
 ```
-
-### 常用选项
 
 | 选项 | 说明 |
 |------|------|
-| `-m, --memory <size>` | RAM 大小（MB，默认 256） |
-| `-e, --entry <addr>`  | 入口地址（十六进制） |
-| `-s, --step`         | 单步执行 |
-| `-n, --max-insns <n>`| 最大执行指令数 |
-| `-i, --dump-ir`      | 输出每个翻译块的 IR |
-| `-v, --verbose`      | 详细日志 |
-| `-t, --test`         | 运行自测 |
-| `-h, --help`         | 帮助信息 |
-
-示例：
-
-```bash
-./build/Release/bin/rosetta_next -m 512 firmware.bin
-./build/Debug/bin/rosetta_next -s -n 1000 -v firmware.bin
-```
+| `-m, --memory <MB>` | RAM 大小（默认 256） |
+| `-e, --entry <hex>` | 入口地址 |
+| `-s, --step` | 单步执行 |
+| `-n, --max-insns <n>` | 最大指令数 |
+| `-i, --dump-ir` | 输出 IR |
+| `-v, --verbose` | 详细日志 |
+| `-t, --test` | 运行自测 |
 
 ## 项目结构
 
 ```
 RosettaNext/
-├── src/
-│   ├── main.c              # 入口、命令行、自测
-│   ├── core/               # 解码器、IR、翻译器、执行、TB 缓存
-│   ├── backend/            # 各架构代码生成（x86_64, aarch64, loong64, riscv64）
-│   ├── memory/             # 内存、MMU、TLB
-│   ├── device/             # 设备抽象、UART、定时器、AIC、设备树
-│   ├── apple/              # Apple 相关：系统寄存器、PAC
-│   ├── uefi/               # UEFI 固件模拟（进行中：内存图/桩；完整启动未接好）
-│   ├── utils/              # 日志、哈希等
-│   └── include/rosetta/    # 公共头文件
+├── Include/Aarch64Emu/             公共头文件
+│   ├── Protocol/                   模块间 Protocol 接口
+│   │   ├── AArch64EmuLoader.h      Loader 协议
+│   │   ├── AArch64EmuCpu.h         CPU 模拟协议
+│   │   └── AArch64EmuDevice.h      设备模拟协议
+│   ├── UefiCompat.h                UEFI/POSIX 兼容层
+│   └── *.h                         类型、接口定义
+├── Library/AArch64EmuLib/          共享工具库（日志、哈希表）
+│   └── AArch64EmuLib.inf           EDK2 库描述
+├── Loader/AArch64EmuLoader/        引导入口模块
+│   ├── *.c                         配置、模块加载、运行逻辑
+│   ├── UefiEntry.c                 UEFI 入口点
+│   └── AArch64EmuLoader.inf        EDK2 模块描述
+├── CpuEmu/AArch64EmuCpu/           DBT 引擎模块
+│   ├── *.c                         解码、IR、翻译、缓存、执行
+│   ├── Backend/                    多架构代码生成后端
+│   │   ├── X86_64/
+│   │   ├── AArch64/
+│   │   ├── LoongArch64/
+│   │   └── RiscV64/
+│   ├── UefiEntry.c                 UEFI DXE 入口点
+│   └── AArch64EmuCpu.inf           EDK2 模块描述
+├── DevEmu/AArch64EmuDev/           设备 & MMU 模拟模块
+│   ├── Memory/                     内存、MMU、TLB
+│   ├── Device/                     设备（AIC、Timer、UART、NVMe）
+│   ├── Apple/                      PAC、Apple 系统寄存器
+│   ├── Uefi/                       UEFI 固件模拟
+│   ├── UefiEntry.c                 UEFI DXE 入口点
+│   └── AArch64EmuDev.inf           EDK2 模块描述
 ├── docs/
-│   └── INSTALL.md          # 安装与构建说明
+│   ├── ARCHITECTURE.md             架构文档
+│   ├── FEATURES.md                 功能特性
+│   └── INSTALL.md                  安装与构建指南
+├── scripts/
+│   ├── build_efi.sh                UEFI EFI 构建脚本
+│   └── qemu_test.sh                QEMU 集成测试
 ├── ideas/
-│   └── MacOS.md            # 架构与设计思路
-├── build.sh                # 构建脚本
-├── test.sh                 # 测试脚本
-└── CMakeLists.txt
+│   └── MacOS.md                    设计思路
+├── RosettaNextPkg.dsc              EDK2 平台描述
+├── RosettaNextPkg.dec              EDK2 包声明
+├── RosettaNextPkg.fdf              EDK2 固件布局
+├── CMakeLists.txt                  CMake 原生构建
+├── build.sh                        构建脚本
+├── test.sh                         测试脚本
+└── LICENSE                         BSD-3-Clause
 ```
 
 ## 文档
 
-- [安装与构建说明](docs/INSTALL.md) — 依赖、构建、常见问题
-- [架构与设计思路](ideas/MacOS.md) — DBT 与系统模拟的整体设计
+- [架构文档](docs/ARCHITECTURE.md) — 三模块架构、DBT 流水线、UEFI 支持
+- [功能特性](docs/FEATURES.md) — 完整功能列表与路线图
+- [安装指南](docs/INSTALL.md) — 依赖、构建、测试、常见问题
+- [设计思路](ideas/MacOS.md) — DBT 与系统模拟的整体设计
 
-## 版本与路线图
+## 版本
 
-当前版本：**0.1.0**（早期开发阶段）。
+当前版本：**0.3.0**
 
-近期方向示例：接好 Guest UEFI（安装系统表、Boot Services、设备/控制台协议、与入口/映像加载策略一致），使「Generic UEFI 启动」在模拟器内真正闭环，而非仅宿主机侧使用 UEFI。
+- v0.3.0 — EDK2 集成、UEFI 入口点、QEMU 测试、项目重构
+- v0.2.0 — 三模块架构重构
+- v0.1.0 — 初始原型
+
+## 致谢
+
+- [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) — 三模块 EFI 架构参考
+- [QEMU](https://www.qemu.org/) — DBT 技术参考
+- [FEX-Emu](https://fex-emu.com/) — 动态翻译参考
 
 ## 许可证
 
-请参见仓库中的 LICENSE 文件（如有）。
+[BSD-3-Clause](LICENSE)

@@ -1,0 +1,47 @@
+## @file
+#  AArch64 Emulator Loader - UEFI Application
+#
+#  Boot entry point that loads CPU and Device sub-modules,
+#  wires protocols together, and drives the emulation sequence.
+#
+#  Produces: aarch64emu-loader.efi
+#
+#  Copyright (c) 2024-2026, RosettaNext Contributors. All rights reserved.
+#  SPDX-License-Identifier: BSD-3-Clause
+##
+
+[Defines]
+  INF_VERSION    = 0x00010005
+  BASE_NAME      = AArch64EmuLoader
+  FILE_GUID      = 2B3C4D5E-6F7A-8B9C-0D1E-2F3A4B5C6D7E
+  MODULE_TYPE    = UEFI_APPLICATION
+  VERSION_STRING = 0.3.0
+  ENTRY_POINT    = UefiLoaderEntry
+
+[Sources]
+  Loader.c
+  ModuleLoader.c
+  Config.c
+  UefiEntry.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  RosettaNextPkg/RosettaNextPkg.dec
+
+[LibraryClasses]
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib
+  PrintLib
+  DebugLib
+  AArch64EmuLib
+
+[Protocols]
+  gAArch64EmuCpuProtocolGuid
+  gAArch64EmuDeviceProtocolGuid
+
+[Depex]
+  TRUE
